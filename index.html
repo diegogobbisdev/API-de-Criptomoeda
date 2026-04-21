@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <title>Crypto Market</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/css/bootstrap.min.css" />
+    <style>
+      body { background-color: #0d1117; color: #e6edf3; }
+
+      .navbar-custom { background-color: #161b22; border-bottom: 1px solid #30363d; }
+
+      .controls { background-color: #161b22; border: 1px solid #30363d; border-radius: 10px; }
+
+      .form-control, .btn-outline-secondary {
+        background-color: #21262d;
+        border-color: #30363d;
+        color: #e6edf3;
+      }
+      .form-control:focus {
+        background-color: #21262d;
+        border-color: #58a6ff;
+        color: #e6edf3;
+        box-shadow: 0 0 0 3px rgba(88,166,255,0.15);
+      }
+      .form-control::placeholder { color: #8b949e; }
+
+      select.form-control option { background-color: #21262d; }
+
+      .btn-sort {
+        background: none;
+        border: 1px solid #30363d;
+        color: #8b949e;
+        border-radius: 6px;
+        padding: 4px 12px;
+        font-size: 0.82rem;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .btn-sort:hover { border-color: #58a6ff; color: #58a6ff; }
+      .btn-sort.active { border-color: #58a6ff; color: #58a6ff; background-color: rgba(88,166,255,0.1); }
+
+      .card {
+        background-color: #161b22;
+        border: 1px solid #30363d;
+        border-radius: 12px;
+        transition: transform 0.2s, box-shadow 0.2s;
+      }
+      .card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+
+      .coin-name { font-weight: 600; font-size: 1rem; color: #e6edf3; }
+      .coin-symbol { font-size: 0.78rem; color: #8b949e; text-transform: uppercase; }
+      .coin-price { font-size: 1.1rem; font-weight: 700; }
+      .badge-rank { background-color: #21262d; color: #8b949e; font-size: 0.72rem; border-radius: 6px; padding: 2px 7px; }
+      .market-cap { font-size: 0.8rem; color: #8b949e; }
+
+      .positive { color: #3fb950; }
+      .negative { color: #f85149; }
+
+      .last-update { font-size: 0.78rem; color: #8b949e; }
+
+      .refresh-bar {
+        height: 3px;
+        background-color: #58a6ff;
+        border-radius: 2px;
+        transition: width linear;
+      }
+
+      .skeleton-card {
+        background-color: #161b22;
+        border: 1px solid #30363d;
+        border-radius: 12px;
+        padding: 1rem;
+        height: 160px;
+      }
+      .skeleton-line {
+        background: linear-gradient(90deg, #21262d 25%, #30363d 50%, #21262d 75%);
+        background-size: 200% 100%;
+        animation: shimmer 1.5s infinite;
+        border-radius: 4px;
+        margin-bottom: 8px;
+      }
+      @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+      #empty-msg { display: none; color: #8b949e; }
+      #error-msg { display: none; }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar navbar-custom navbar-dark px-4 py-3 d-flex justify-content-between align-items-center">
+      <span style="font-weight:700; font-size:1.3rem; letter-spacing:1px;">Crypto Market</span>
+      <div class="d-flex align-items-center">
+        <span class="last-update mr-3" id="last-update"></span>
+        <button class="btn btn-sm" id="btn-refresh"
+          style="background:#21262d; border:1px solid #30363d; color:#8b949e; border-radius:8px;">
+          ↻ Atualizar
+        </button>
+      </div>
+    </nav>
+
+    <!-- Barra de progresso do auto-refresh -->
+    <div style="background:#21262d; height:3px;">
+      <div class="refresh-bar" id="refresh-bar" style="width:100%;"></div>
+    </div>
+
+    <div class="container py-4">
+
+      <!-- Controles -->
+      <div class="controls p-3 mb-4">
+        <div class="row align-items-center">
+          <div class="col-12 col-md-5 mb-2 mb-md-0">
+            <input type="text" id="search" class="form-control" placeholder="Buscar moeda..." />
+          </div>
+          <div class="col-6 col-md-3 mb-2 mb-md-0">
+            <select id="currency" class="form-control">
+              <option value="usd">USD ($)</option>
+              <option value="brl">BRL (R$)</option>
+              <option value="eur">EUR (€)</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-4 d-flex align-items-center flex-wrap" style="gap:6px;">
+            <span style="font-size:0.8rem; color:#8b949e;" class="mr-1">Ordenar:</span>
+            <button class="btn-sort active" data-sort="market_cap">Market Cap</button>
+            <button class="btn-sort" data-sort="price">Preço</button>
+            <button class="btn-sort" data-sort="change">Variação</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Erro -->
+      <div id="error-msg" class="alert alert-danger" role="alert">
+        Erro ao buscar dados. Verifique sua conexão e tente novamente.
+      </div>
+
+      <!-- Sem resultados -->
+      <div id="empty-msg" class="text-center py-5">
+        <p style="font-size:2rem;">🔍</p>
+        <p>Nenhuma moeda encontrada para "<span id="search-term"></span>".</p>
+      </div>
+
+      <!-- Grid -->
+      <div id="coins" class="row"></div>
+
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
